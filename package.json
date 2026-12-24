@@ -1,5 +1,5 @@
 {
-  "name": "real-life-math-applications-grade6",
+  "name": "real-life-math-applications-grade5",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -14,6 +14,7 @@
     "lint": "eslint src --ext .js,.jsx --report-unused-disable-directives"
   },
   "dependencies": {
+    "canvas-confetti": "^1.9.4",
     "framer-motion": "^11.0.0",
     "lucide-react": "^0.383.0",
     "react": "^18.3.1",

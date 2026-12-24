@@ -1,16 +1,4 @@
-// src/utils/narration.js
-//
-// Semantic helper functions wrap narration text with an ElevenLabs
-// "style" tag. Every string here MUST exactly match the on-screen
-// text shown in UI components (1:1 parity) and the `phrases` array
-// in scripts/generate_audio.js, so audioMap.js lookups succeed.
-//
-// Units and symbols are always spelled out in full in narrated text —
-// "dollars" never "$", "percent" never "%", "kilometers per hour" never
-// "km/h" — so text-to-speech reads them naturally instead of stumbling
-// over symbols/abbreviations. This also applies to any other shorthand
-// that might appear on screen (e.g. "g" is always narrated as "grams",
-// never read as the letter G).
+// src/utils/narration.js — Alice voice narration scripts for every phase (Grade 5 Real-Life Math)
 
 export const say       = (text) => ({ text, style: 'statement' });
 export const ask       = (text) => ({ text, style: 'question' });
@@ -20,71 +8,83 @@ export const think     = (text) => ({ text, style: 'thinking' });
 export const celebrate = (text) => ({ text, style: 'celebration' });
 export const instruct  = (text) => ({ text, style: 'instruction' });
 
-export {
-  VOICE_SETTINGS,
-  VOICE_ID,
-  VOICE_MODEL,
-} from '../config/audio.config.js';
-
 // ─── INTRO ────────────────────────────────────────────────────────────────
 export function introNarration() {
-  return [cheer("Let's go on a mission to solve real-life math, from the shop to outer space!")];
-}
-
-// wonder.constants.js and other on-screen text keep compact, standard
-// math notation ("$60", "25% off", "5 km/h") since it reads naturally on
-// screen. This helper spells every symbol and unit out in full —
-// "60 dollars", "25 percent off", "5 kilometers per hour" — right before
-// the text reaches text-to-speech. Order matters: compound units
-// (km/h) must be replaced before their shorter substrings (km) or the
-// replacement would double up.
-function spellUnits(text) {
-  return text
-    .replace(/\$(\d+(?:\.\d+)?)/g, '$1 dollars')
-    .replace(/(\d+(?:\.\d+)?)\s*km\/h/g, '$1 kilometers per hour')
-    .replace(/(\d+(?:\.\d+)?)\s*%/g, '$1 percent')
-    .replace(/(\d+(?:\.\d+)?)\s*km\b/g, '$1 kilometers')
-    .replace(/(\d+(?:\.\d+)?)\s*kg\b/g, '$1 kilograms')
-    .replace(/(\d+(?:\.\d+)?)\s*cm\b/g, '$1 centimeters')
-    .replace(/(\d+(?:\.\d+)?)\s*ml\b/g, '$1 milliliters')
-    .replace(/(\d+(?:\.\d+)?)\s*g\b/g, '$1 grams')
-    .replace(/(\d+(?:\.\d+)?)\s*l\b/g, '$1 liters')
-    .replace(/(\d+(?:\.\d+)?)\s*h\b/g, '$1 hours');
-}
-
-// ─── WONDER ──────────────────────────────────────────────────────────────
-// Narrates the EXACT question + subtext shown on screen (built from the
-// WONDER_QUESTIONS entry itself) so audio/visual text can never drift apart.
-export function wonderHookNarration(wonder) {
-  if (!wonder) return [];
   return [
-    cheer(`Hmm, I wonder! ${spellUnits(wonder.question)}`),
-    think(spellUnits(wonder.subtext)),
+    cheer("Welcome to Real-Life Math Quest! Join Maya, Theo, and Ollie the Owl as we solve shopping deals, market stall profits, and rocket launches using Grade 5 math!")
   ];
 }
 
-// ─── STORY — "Maya & Theo's Real-Life Math Challenge" ─────────────────────
-export const storyNarrations = {
-  realLifeMath: [
-    say("Maya and Theo just signed up for the school fair's Real-Life Math Challenge — three booths that test whether classroom math actually works out in the real world. First stop: the Shopping booth, where a 60 dollar jacket is on sale for 25 percent off. Before they can move on, they have to figure out the real price."),
-    say("Ollie the owl swooped in with a secret: the exact same formulas from class are the tools people use every single day. A percentage tells you exactly how much you save on a sale. A rate tells you how fast something is moving. And profit versus loss tells a business owner whether they're actually making money. Twenty-five percent of sixty dollars is fifteen dollars, so that jacket really costs forty-five dollars."),
-    say("Math shows up in more places than you'd think, said Ollie. At a shop, percentages find your discount. Running a stall, profit and loss show if you're earning money. And even launching a rocket depends on rate — distance divided by time. Whichever quest you're on, the trick is always the same: turn the real-world story into a math sentence, then solve it."),
-    celebrate("With the jacket's real price figured out, Maya and Theo raced off toward the market stall and the launch pad, ready to prove that real-life math is everywhere once you know how to look for it. Your turn now!"),
-  ],
-};
-
-// ─── SIMULATE ────────────────────────────────────────────────────────────
-const SIMULATION_NARRATIONS = [
-  [say("Mission one — Shopping! Scan discount coupons, compare savings versus sale price, and complete the checkout!")],
-  [say("Mission two — Business! Serve customers at your market stall, ring up sales, and track revenue versus cost to find your profit or loss!")],
-  [say("Final mission — Space! Set your rocket's speed and flight hours, calculate distance, and ignite the engines!")],
-];
-
-export function simulationStationNarration(stationIndex) {
-  return SIMULATION_NARRATIONS[stationIndex] ?? [];
+// ─── WONDER ───────────────────────────────────────────────────────────────
+export function wonderNarration(questionIdx = 0) {
+  const scripts = [
+    [
+      ask("Hmm, I wonder! A sixty-dollar jacket at the school fair is twenty-five percent off. How much money do you save, and what do you pay?"),
+      think("Percentages show up every time you shop. Knowing how to find twenty-five percent means you never overpay!")
+    ],
+    [
+      ask("Hmm, I wonder! Maya and Theo spend twenty dollars on lemonade and cupcake supplies, then sell thirty-two dollars worth of treats. Did they make a profit or a loss?"),
+      think("Every real business tracks cost versus money earned so they know if they made a profit!")
+    ],
+    [
+      ask("Hmm, I wonder! A model rocket flies at forty kilometers per hour for three hours. How far does it travel?"),
+      think("Speed is just distance each hour. Multiply speed by time to find the total distance!")
+    ]
+  ];
+  return scripts[questionIdx] || scripts[0];
 }
 
-// ─── PRACTICE ───────────────────────────────────────────────────────────────
+// ─── STORY (3 SECTIONS: A, B, C) ─────────────────────────────────────────
+export function storyNarration(slideIdx) {
+  const slides = [
+    [
+      say("Section A: Smart Shopping and Percent Discounts. Maya and Theo arrive at the School Fair Gear Booth and spot a sixty-dollar jacket marked twenty-five percent off. Twenty-five percent means one quarter of the price, which is fifteen dollars off, so the jacket costs forty-five dollars!"),
+      emphasize("Key takeaway: Find the discount amount first, then subtract from the original price. And compare unit prices so you always pick the better buy!")
+    ],
+    [
+      say("Section B: Market Stall Profit and Loss. Next, Maya and Theo open their Lemonade and Cupcake Stall. They spend twenty dollars on supplies and booth rent. Lemonade sells for three dollars and cupcakes sell for four dollars. When total sales beat total costs, you earn a profit!"),
+      emphasize("Key takeaway: Profit equals total sales minus total costs. If costs are higher than sales, you have a loss!")
+    ],
+    [
+      say("Section C: Rocket Launch Speed, Distance, and Time. At the Science Fair Launchpad, Theo plans a rocket flight. Distance equals speed times time. Flying at forty kilometers per hour for three hours covers one hundred twenty kilometers!"),
+      celebrate("Key takeaway: Multiply speed by time to find distance, or divide distance by speed or time to find the missing part. Now let's enter the Simulation Lab!")
+    ]
+  ];
+  return slides[slideIdx] || slides[0];
+}
+
+// ─── SIMULATE (3 STATIONS: A, B, C) ──────────────────────────────────────
+export function simStationNarration(stationIdx) {
+  const stations = [
+    [
+      say("Welcome to Station A: Fairground Gear Shop!"),
+      instruct("Select the matching item right from the shop shelf, calculate the percent discount or unit price, and check the customer's change!")
+    ],
+    [
+      say("Welcome to Station B: Maya and Theo's Market Stall!"),
+      instruct("Tap the food items on the stall counter to fill each customer order, add up the bill, and compare revenue against your stall expenses!")
+    ],
+    [
+      say("Welcome to Station C: Rocket Launchpad Control!"),
+      instruct("Pick your space target, choose the right rocket speed and flight hours to match the target distance, load the fuel cells, and launch!")
+    ]
+  ];
+  return stations[stationIdx] || stations[0];
+}
+
+export function simFeedbackNarration(key) {
+  const map = {
+    shop_item_right: cheer("Great pick! Now work out the discount and sale price on the register."),
+    shop_round_done: celebrate("Checkout complete! That receipt adds up perfectly."),
+    stall_order_right: cheer("Order packed! Now check your register and figure out your profit or loss."),
+    stall_round_done: celebrate("Great stall management! Your math ledger is spot on."),
+    space_launch: celebrate("Three, two, one, liftoff! Your rocket reached the exact target distance!"),
+    station_complete: celebrate("Station complete! You solved every real-world Grade 5 challenge!"),
+  };
+  return map[key] ? [map[key]] : [];
+}
+
+// ─── PRACTICE ─────────────────────────────────────────────────────────────
 export const CORRECT_NARRATIONS = [
   cheer("Excellent! You've got it!"),
   cheer("Brilliant! Keep going!"),
@@ -96,10 +96,31 @@ export const WRONG_NARRATIONS = [
   think("Almost! Double-check your percent, rate, or profit calculation and try again."),
 ];
 
+export function playHintNarration(hintText) {
+  return [think(hintText || "Turn the real-life story into a math sentence step by step.")];
+}
+
 export function bossBattleNarration() {
-  return [emphasize("The Boss Battle begins! Answer the questions correctly to defeat the boss and claim your Real-Life Math Master trophy!")];
+  return [emphasize("The Boss Battle begins! Answer five questions with three lives to defeat the boss and claim your badge!")];
 }
 
 export function bossWinNarration() {
-  return [celebrate("You defeated the boss! The Golden Real-Life Math Trophy is yours!")];
+  return [celebrate("You defeated the boss! Amazing Grade 5 math power!")];
+}
+
+export function worldCompleteNarration() {
+  return [celebrate("World complete! Awesome job solving real-life math problems!")];
+}
+
+// ─── REFLECT ──────────────────────────────────────────────────────────────
+export function reflectNarration() {
+  return [
+    say("Welcome to the Reflect Phase! Complete the three quick recap questions and share what you learned with Ollie the Owl.")
+  ];
+}
+
+export function celebrationNarration() {
+  return [
+    celebrate("Congratulations! You completed the Grade 5 Real-Life Math Quest! You are officially a Real-Life Math Champion!")
+  ];
 }

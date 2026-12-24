@@ -1,212 +1,338 @@
 // src/features/simulate/simulations/BusinessMission.jsx
-// 💰 Business Mission — Market Stall & Profit/Loss Gauge.
-// Students serve customers at their market stall, ring up sales into the cash register,
-// and observe the live balance meter comparing Revenue vs Operating Expenses to calculate Profit or Loss!
+// Station B: Maya & Theo's Market Stall — Scroll-free layout with larger Grade 5 typography.
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Button from '../../../components/Button.jsx';
-import { sounds } from '../../../utils/audio.js';
+import { playClickSound, playCorrectChime, sounds, narrate } from '../../../utils/audio.js';
+import { simFeedbackNarration } from '../../../utils/narration.js';
 
-const STALLS_DATA = [
+const MENU_ITEMS = [
+  { id: 'lemonade', name: 'Lemonade', price: 3, img: '/assets/sim/food_lemonade.jpg' },
+  { id: 'cupcake',  name: 'Cupcake',  price: 4, img: '/assets/sim/food_cupcake.jpg' },
+  { id: 'muffin',   name: 'Muffin',   price: 5, img: '/assets/sim/food_muffin.jpg' },
+];
+
+const STALL_ROUNDS = [
   {
-    name: 'Lemonade Stand',
-    emoji: '🍋',
-    pricePerUnit: 3,
-    totalCustomers: 5,
-    operatingCost: 10,
+    id: 'morning-rush',
+    mode: 'exact_order',
+    badge: 'Round 1 of 3 · Morning Rush Order',
+    orderTitle: 'Order #101',
+    orderText: 'Pack 3 Lemonades ($3 each) and 2 Cupcakes ($4 each) onto the tray:',
+    targetCounts: { lemonade: 3, cupcake: 2, muffin: 0 },
+    targetRevenue: 17,
+    expenseBreakdown: 'Lemons $7 + Booth $4',
+    totalCost: 11,
+    hint: '3 × $3 = $9 and 2 × $4 = $8. Revenue = $17. Profit = $17 − $11 = $6!',
+    question: 'Revenue is $17 and Cost is $11. Did the stall make a Profit or Loss?',
+    options: ['Profit of $6', 'Loss of $6', 'Profit of $17', 'Break Even ($0)'],
+    correctAnswer: 'Profit of $6',
   },
   {
-    name: 'Cupcake Cart',
-    emoji: '🧁',
-    pricePerUnit: 4,
-    totalCustomers: 4,
-    operatingCost: 18,
+    id: 'rainy-afternoon',
+    mode: 'exact_order',
+    badge: 'Round 2 of 3 · Rainy Afternoon',
+    orderTitle: 'Order #102',
+    orderText: 'Rain slowed sales! Pack 2 Muffins ($5 each) and 1 Lemonade ($3):',
+    targetCounts: { lemonade: 1, cupcake: 0, muffin: 2 },
+    targetRevenue: 13,
+    expenseBreakdown: 'Baking $10 + Tent $8',
+    totalCost: 18,
+    hint: '2 × $5 = $10 plus $3 = $13 Revenue. Cost ($18) > Revenue ($13), so Loss = $18 − $13 = $5!',
+    question: 'Revenue is $13 and Cost is $18. What is the stall result?',
+    options: ['Profit of $5', 'Loss of $5', 'Loss of $13', 'Profit of $31'],
+    correctAnswer: 'Loss of $5',
   },
   {
-    name: 'Sticker Stall',
-    emoji: '⭐',
-    pricePerUnit: 2,
-    totalCustomers: 8,
-    operatingCost: 10,
+    id: 'party-goal',
+    mode: 'hit_revenue',
+    badge: 'Round 3 of 3 · Grade 5 Party Goal',
+    orderTitle: 'Class Party Order',
+    orderText: 'Supply cost is $12. Tap items to build ANY tray worth $24 so you earn a $12 Profit!',
+    targetRevenue: 24,
+    expenseBreakdown: 'Supplies $8 + Ice $4',
+    totalCost: 12,
+    hint: 'Try 6 Cupcakes ($24), or 8 Lemonades ($24), or 4 Muffins ($20) + 1 Cupcake ($4) = $24!',
+    question: 'Great $24 tray! Subtracting your $12 supply cost, what is your Profit?',
+    options: ['Profit of $10', 'Profit of $12', 'Loss of $12', 'Profit of $36'],
+    correctAnswer: 'Profit of $12',
   },
 ];
 
-export default function BusinessMission({ onComplete }) {
-  const [round, setRound] = useState(0);
-  const [servedCount, setServedCount] = useState(0);
+export default function BusinessMission({ onComplete, isAlreadyDone = false, audioEnabled = true }) {
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [counts, setCounts] = useState({ lemonade: 0, cupcake: 0, muffin: 0 });
+  const [trayLocked, setTrayLocked] = useState(false);
+  const [quizAnswer, setQuizAnswer] = useState(null);
   const [showHint, setShowHint] = useState(false);
 
-  const stall = STALLS_DATA[round];
-  const revenue = servedCount * stall.pricePerUnit;
-  const profitLoss = revenue - stall.operatingCost;
-  const isFinished = servedCount >= stall.totalCustomers;
+  const round = STALL_ROUNDS[roundIdx];
+  const revenue = MENU_ITEMS.reduce((sum, item) => sum + counts[item.id] * item.price, 0);
+  const diff = revenue - round.totalCost;
 
-  const handleServe = () => {
-    if (servedCount < stall.totalCustomers) {
-      sounds.click();
-      setServedCount(prev => prev + 1);
+  const isExactOrderReady =
+    round.mode === 'exact_order' &&
+    MENU_ITEMS.every((it) => counts[it.id] === round.targetCounts[it.id]);
+
+  const isHitRevenueReady = round.mode === 'hit_revenue' && revenue === round.targetRevenue;
+  const trayReady = isExactOrderReady || isHitRevenueReady;
+  const quizSolved = quizAnswer === round.correctAnswer;
+  const overBudget = round.mode === 'hit_revenue' && revenue > round.targetRevenue;
+
+  const handleAddItem = (itemId) => {
+    if (trayLocked) return;
+    playClickSound();
+    setCounts((prev) => ({ ...prev, [itemId]: prev[itemId] + 1 }));
+  };
+
+  const handleRemoveItem = (itemId) => {
+    if (trayLocked) return;
+    playClickSound();
+    setCounts((prev) => ({ ...prev, [itemId]: Math.max(0, prev[itemId] - 1) }));
+  };
+
+  const handleResetTray = () => {
+    if (trayLocked) return;
+    playClickSound();
+    setCounts({ lemonade: 0, cupcake: 0, muffin: 0 });
+  };
+
+  const handleConfirmTray = () => {
+    playClickSound();
+    if (trayReady) {
+      playCorrectChime();
+      setTrayLocked(true);
+      if (audioEnabled) narrate(simFeedbackNarration('stall_order_right'), true);
+    } else {
+      sounds.wrong();
     }
   };
 
-  const handleNextRound = () => {
-    if (round + 1 < STALLS_DATA.length) {
-      setRound(prev => prev + 1);
-      setServedCount(0);
+  const handleAnswerQuiz = (opt) => {
+    playClickSound();
+    setQuizAnswer(opt);
+    if (opt === round.correctAnswer) {
+      playCorrectChime();
+      if (audioEnabled) narrate(simFeedbackNarration('stall_round_done'), true);
+    } else {
+      sounds.wrong();
+    }
+  };
+
+  const handleNext = () => {
+    playClickSound();
+    if (roundIdx < STALL_ROUNDS.length - 1) {
+      setRoundIdx((r) => r + 1);
+      setCounts({ lemonade: 0, cupcake: 0, muffin: 0 });
+      setTrayLocked(false);
+      setQuizAnswer(null);
       setShowHint(false);
     } else {
-      onComplete?.(STALLS_DATA.length);
+      if (audioEnabled) narrate(simFeedbackNarration('station_complete'), true);
+      onComplete?.();
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 12, padding: '4px 0' }}>
-      {/* Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.04)', padding: '8px 14px', borderRadius: 'var(--radius-md)' }}>
-        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.9rem', color: 'var(--gold)' }}>
-          {stall.emoji} {stall.name} (Round {round + 1} / {STALLS_DATA.length})
-        </span>
-        <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
-          💰 Market Stall Manager
-        </span>
-      </div>
-
-      {/* Market Stall Interactive Workspace */}
-      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--radius-lg)', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        
-        {/* Stall Info & Cost Banner */}
-        <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', background: 'rgba(0,0,0,0.25)', padding: '10px 14px', borderRadius: 'var(--radius-md)' }}>
-          <div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>Unit Selling Price</div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--gold)' }}>${stall.pricePerUnit} / item</div>
-          </div>
-          <div style={{ width: 1, height: 28, background: 'rgba(255,255,255,0.1)' }} />
-          <div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>Daily Stall Expense</div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ef5350' }}>${stall.operatingCost}</div>
-          </div>
-        </div>
-
-        {/* Customer Line & Interactive Serve Action */}
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: '0.88rem', color: 'var(--color-text-muted)', marginBottom: 4 }}>
-            Tap <strong>"Serve Customer 🔔"</strong> to ring up sales in the register:
+    <div className="w-full h-full flex flex-col justify-between gap-2 text-white select-none overflow-hidden relative">
+      {/* Floating Hint Overlay */}
+      {showHint && (
+        <div className="absolute inset-x-2 top-11 z-30 bg-[#1e1042]/95 border-2 border-amber-400 rounded-2xl p-3.5 shadow-2xl flex items-center justify-between gap-3 fade-in-up">
+          <p className="text-sm sm:text-base font-bold text-amber-200 leading-snug">
+            💡 {round.hint}
           </p>
+          <button
+            onClick={() => setShowHint(false)}
+            className="btn-gold text-xs sm:text-sm py-1.5 px-4 rounded-full shrink-0 cursor-pointer"
+          >
+            Got it ✓
+          </button>
+        </div>
+      )}
 
-          {/* Hint toggle */}
-          <div style={{ textAlign: 'center', marginBottom: 8 }}>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => { sounds.click(); setShowHint(!showHint); }}
-              style={{
-                background: showHint ? 'rgba(255, 193, 7, 0.2)' : 'rgba(255,255,255,0.06)',
-                border: showHint ? '1px solid rgba(255, 193, 7, 0.5)' : '1px solid rgba(255,255,255,0.15)',
-                borderRadius: 20,
-                padding: '4px 14px',
-                color: showHint ? '#ffd54f' : 'var(--color-text-muted)',
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-            >
-              💡 {showHint ? 'Hide Hint' : 'Show Hint'}
-            </motion.button>
-            <AnimatePresence>
-              {showHint && (
-                <motion.p
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  style={{ fontSize: '0.85rem', color: '#ffd54f', marginTop: 6, fontStyle: 'italic' }}
-                >
-                  💡 Profit = Revenue − Expenses. Revenue = Price per item × Number of items sold. Serve all customers and see if you make a profit!
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-            {Array.from({ length: stall.totalCustomers }).map((_, i) => (
-              <motion.button
-                key={i}
-                whileTap={{ scale: 0.9 }}
-                onClick={handleServe}
-                disabled={i < servedCount}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '50%',
-                  border: i < servedCount ? '2px solid #81c784' : '2px solid rgba(255,255,255,0.2)',
-                  background: i < servedCount ? 'rgba(76, 175, 80, 0.25)' : 'rgba(255,255,255,0.06)',
-                  fontSize: '1.3rem',
-                  cursor: i < servedCount ? 'default' : 'pointer',
-                  opacity: i < servedCount ? 0.6 : 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {i < servedCount ? '✅' : '👤'}
-              </motion.button>
-            ))}
-          </div>
-
-          {!isFinished ? (
-            <Button variant="primary" size="md" onClick={handleServe}>
-              Serve Customer (${stall.pricePerUnit}) 🔔
-            </Button>
-          ) : (
-            <div style={{ color: '#81c784', fontWeight: 800, fontSize: '0.95rem' }}>
-              🎉 All customers served for today!
-            </div>
+      {/* 1. Header Strip */}
+      <div className="bg-[#120728]/95 border border-purple-400/30 rounded-2xl px-3.5 py-1.5 flex items-center justify-between gap-2 shrink-0">
+        <span className="font-display font-black text-sm sm:text-base text-amber-300">
+          {round.badge}
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              playClickSound();
+              setShowHint((h) => !h);
+            }}
+            className="text-xs sm:text-sm font-extrabold px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 hover:bg-amber-400/25 cursor-pointer transition"
+          >
+            💡 {showHint ? 'Hide Hint' : 'Hint'}
+          </button>
+          {isAlreadyDone && (
+            <span className="text-xs sm:text-sm font-black text-emerald-300 bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-400/40">
+              ✓ Done
+            </span>
           )}
         </div>
+      </div>
 
-        {/* Real-time Profit / Loss Financial Gauge */}
-        <div style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius-md)', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', fontWeight: 700 }}>
-            <span>Revenue ({servedCount} items sold): <strong style={{ color: '#81c784' }}>${revenue}</strong></span>
-            <span>Expenses: <strong style={{ color: '#ef5350' }}>${stall.operatingCost}</strong></span>
-          </div>
+      {/* 2. Customer Order Ticket + Expenses */}
+      <div className="bg-[#120728]/95 border border-purple-400/30 rounded-2xl px-3.5 py-2 flex flex-col gap-1 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs sm:text-sm font-black text-cyan-300 uppercase tracking-wider">
+            🧾 {round.orderTitle}
+          </span>
+          <span className="text-xs sm:text-sm font-bold text-rose-300 bg-rose-950/70 border border-rose-400/40 px-2.5 py-0.5 rounded-full">
+            Cost: ${round.totalCost} ({round.expenseBreakdown})
+          </span>
+        </div>
+        <p className="text-sm sm:text-base font-extrabold text-slate-100 leading-snug">
+          {round.orderText}
+        </p>
+      </div>
 
-          {/* Visual Balance Bar */}
-          <div style={{ width: '100%', height: 16, background: 'rgba(255,255,255,0.1)', borderRadius: 8, overflow: 'hidden', position: 'relative' }}>
-            <motion.div
-              animate={{ width: `${Math.min(100, (revenue / Math.max(stall.operatingCost * 1.5, 1)) * 100)}%` }}
-              transition={{ duration: 0.4 }}
-              style={{
-                height: '100%',
-                background: profitLoss >= 0 ? 'linear-gradient(90deg, #4caf50, #81c784)' : 'linear-gradient(90deg, #ef5350, #ff8a80)',
-              }}
-            />
-          </div>
+      {/* 3. Illustrated Stall Counter — Click Food Images */}
+      <div className="grid grid-cols-3 gap-2.5 shrink-0">
+        {MENU_ITEMS.map((item) => {
+          const qty = counts[item.id];
+          return (
+            <div
+              key={item.id}
+              className={`rounded-2xl border-2 p-2 flex flex-col items-center text-center transition ${
+                qty > 0
+                  ? 'border-cyan-400 bg-[#1a224d]/90 shadow-md'
+                  : 'border-purple-400/30 bg-[#190d3a]/85'
+              }`}
+            >
+              <button
+                type="button"
+                disabled={trayLocked}
+                onClick={() => handleAddItem(item.id)}
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border border-white/15 bg-[#160b36] mb-1 cursor-pointer hover:scale-105 transition disabled:cursor-default disabled:hover:scale-100"
+                title={`Tap to add ${item.name} ($${item.price})`}
+              >
+                <img src={item.img} alt={item.name} className="w-full h-full object-cover" />
+              </button>
 
-          {/* Profit / Loss Outcome Badge */}
-          <div style={{ textAlign: 'center', marginTop: 4 }}>
-            {profitLoss > 0 ? (
-              <span style={{ background: 'rgba(76, 175, 80, 0.2)', color: '#81c784', border: '1px solid rgba(76, 175, 80, 0.4)', padding: '4px 12px', borderRadius: 16, fontWeight: 800, fontSize: '0.9rem' }}>
-                📈 PROFIT: +${profitLoss} (Revenue &gt; Expenses)
+              <span className="font-display font-black text-sm sm:text-base text-white leading-tight">
+                {item.name} <span className="text-amber-300 font-mono">${item.price}</span>
               </span>
-            ) : profitLoss < 0 ? (
-              <span style={{ background: 'rgba(239, 83, 80, 0.2)', color: '#ef5350', border: '1px solid rgba(239, 83, 80, 0.4)', padding: '4px 12px', borderRadius: 16, fontWeight: 800, fontSize: '0.9rem' }}>
-                📉 LOSS: -${Math.abs(profitLoss)} (Expenses &gt; Revenue)
-              </span>
-            ) : (
-              <span style={{ background: 'rgba(255, 193, 7, 0.2)', color: '#ffd54f', border: '1px solid rgba(255, 193, 7, 0.4)', padding: '4px 12px', borderRadius: 16, fontWeight: 800, fontSize: '0.9rem' }}>
-                ⚖️ BREAK EVEN: $0 (Revenue = Expenses)
-              </span>
-            )}
-          </div>
+
+              <div className="flex items-center gap-2 mt-1">
+                <button
+                  type="button"
+                  disabled={trayLocked || qty === 0}
+                  onClick={() => handleRemoveItem(item.id)}
+                  className="w-7 h-7 rounded-lg bg-white/10 hover:bg-rose-500/40 text-white font-black text-sm disabled:opacity-30 cursor-pointer"
+                >
+                  −
+                </button>
+                <span className="font-mono font-black text-sm sm:text-base text-cyan-200 min-w-[28px]">
+                  ×{qty}
+                </span>
+                <button
+                  type="button"
+                  disabled={trayLocked}
+                  onClick={() => handleAddItem(item.id)}
+                  className="w-7 h-7 rounded-lg bg-cyan-500/30 hover:bg-cyan-500/50 text-white font-black text-sm disabled:opacity-30 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 4. Live Register + Step 2 Question */}
+      <div className="bg-[#0e0624] border border-white/15 rounded-2xl p-3 flex flex-col justify-between gap-2 flex-1 min-h-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold shrink-0">
+          <span>
+            Sales: <strong className="text-emerald-300 font-mono">${revenue}</strong>
+          </span>
+          <span>
+            Cost: <strong className="text-rose-300 font-mono">${round.totalCost}</strong>
+          </span>
+          <span
+            className={`font-mono font-black text-xs sm:text-sm px-3 py-0.5 rounded-full border ${
+              diff > 0
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
+                : diff < 0
+                ? 'bg-rose-500/20 text-rose-300 border-rose-400/50'
+                : 'bg-amber-500/20 text-amber-300 border-amber-400/50'
+            }`}
+          >
+            {diff > 0 ? `📈 +$${diff} Profit` : diff < 0 ? `📉 -$${Math.abs(diff)} Loss` : '⚖️ $0 Break Even'}
+          </span>
         </div>
 
-        {/* Round Completion Action */}
-        {isFinished && (
-          <div style={{ textAlign: 'center', marginTop: 4 }}>
-            <Button variant="primary" size="md" onClick={handleNextRound}>
-              {round + 1 < STALLS_DATA.length ? 'Next Business Day 💰' : 'Complete Business Mission! 🏆'}
-            </Button>
+        <div className="w-full h-3 bg-white/10 rounded-full overflow-hidden shrink-0">
+          <div
+            style={{ width: `${Math.min(100, (revenue / Math.max(round.targetRevenue, round.totalCost, 1)) * 100)}%` }}
+            className={`h-full transition-all duration-300 ${
+              diff >= 0 ? 'bg-gradient-to-r from-emerald-500 to-cyan-400' : 'bg-gradient-to-r from-rose-500 to-amber-400'
+            }`}
+          />
+        </div>
+
+        {!trayLocked ? (
+          <div className="flex items-center justify-between gap-2 my-auto">
+            <button
+              type="button"
+              onClick={handleResetTray}
+              className="btn-secondary text-xs sm:text-sm py-1.5 px-4 rounded-full cursor-pointer"
+            >
+              Clear Tray
+            </button>
+
+            {overBudget && (
+              <span className="text-xs sm:text-sm font-bold text-rose-300">
+                Too high (${revenue}) — hit ${round.targetRevenue}!
+              </span>
+            )}
+
+            <button
+              type="button"
+              disabled={!trayReady}
+              onClick={handleConfirmTray}
+              className="btn-gold font-display font-black text-sm sm:text-base py-2 px-5 rounded-full cursor-pointer disabled:opacity-40"
+            >
+              {trayReady ? 'Ring Up Tray ✓' : 'Match Order First'}
+            </button>
+          </div>
+        ) : !quizSolved ? (
+          <div className="flex flex-col gap-2 my-auto fade-in-up">
+            <p className="text-sm sm:text-base font-extrabold text-amber-300">
+              Step 2: {round.question}
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {round.options.map((opt) => {
+                const picked = quizAnswer === opt;
+                const isRight = opt === round.correctAnswer;
+                return (
+                  <button
+                    key={opt}
+                    onClick={() => handleAnswerQuiz(opt)}
+                    className={`py-2 px-2 rounded-xl border-2 text-sm sm:text-base font-black transition cursor-pointer ${
+                      picked
+                        ? isRight
+                          ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                          : 'bg-rose-500/25 border-rose-400 text-rose-200'
+                        : 'bg-white/5 border-white/15 text-slate-100 hover:border-cyan-400'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between bg-emerald-950/90 border-2 border-emerald-400/60 rounded-xl px-4 py-2 my-auto fade-in-up">
+            <span className="text-sm sm:text-base font-black text-emerald-300">
+              ✓ {round.correctAnswer} Verified!
+            </span>
+            <button
+              onClick={handleNext}
+              className="btn-gold font-display font-black text-sm sm:text-base py-1.5 px-5 rounded-full cursor-pointer"
+            >
+              {roundIdx < STALL_ROUNDS.length - 1 ? 'Next Round →' : 'Complete Station B ✓'}
+            </button>
           </div>
         )}
       </div>

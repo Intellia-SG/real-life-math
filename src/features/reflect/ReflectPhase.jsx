@@ -1,182 +1,339 @@
 // src/features/reflect/ReflectPhase.jsx
-import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import ProgressRing from '../../components/ProgressRing.jsx';
-import Button from '../../components/Button.jsx';
-import { getReflectQuestions } from '../../core/questions/questionFactory.js';
-import { sounds } from '../../utils/audio.js';
+import React, { useState, useEffect } from 'react';
+import confetti from 'canvas-confetti';
+import { FloatingSymbols } from '../../components/FloatingSymbols.jsx';
+import { WORLDS } from '../../config/worlds.config.js';
+import { narrate, stopNarration, playClickSound, playCorrectChime, sounds } from '../../utils/audio.js';
+import { reflectNarration, celebrationNarration } from '../../utils/narration.js';
 
-const TAKEAWAYS = [
-  { icon: '🏷️', text: 'Sale Price = Original Price − Discount Amount, where Discount = Percent × Original Price.' },
-  { icon: '➕', text: 'Total Cost = Price + Tax or Tip Amount, another percent-of-a-quantity calculation.' },
-  { icon: '⚖️', text: 'Unit Rate = Total Price ÷ Quantity — the key to spotting the better buy.' },
-  { icon: '🚗', text: 'Distance = Speed × Time, and you can rearrange it to find Speed or Time too.' },
-  { icon: '🍰', text: 'A ratio stays equivalent when you multiply both parts by the same scale factor.' },
-  { icon: '💰', text: 'Profit = Selling Price − Cost Price; a Loss happens when Selling Price is lower.' },
+const RECAP_QUESTIONS = [
+  {
+    id: 'recap-1',
+    prompt: 'A $60 backpack is 25% off. How do you find the final sale price?',
+    options: [
+      { text: 'Find 25% of $60 ($15), then subtract $15 from $60 to get $45.', correct: true },
+      { text: 'Add 25 to $60 to get $85.', correct: false },
+      { text: 'Pay only $15 because 25% is the final price.', correct: false },
+      { text: 'Multiply $60 by 25 to get $1,500.', correct: false },
+    ],
+    explanation: 'Discount = Percent × Original Price ($15). Sale Price = Original Price − Discount ($60 − $15 = $45).',
+  },
+  {
+    id: 'recap-2',
+    prompt: 'Your lemonade stall earns $28 in sales, and supplies + booth fees cost $19. What happened?',
+    options: [
+      { text: 'You made a $9 Profit because Revenue ($28) is greater than Cost ($19).', correct: true },
+      { text: 'You made a $9 Loss because you spent $19.', correct: false },
+      { text: 'You earned $47 Profit by adding sales and costs.', correct: false },
+      { text: 'You broke even with $0.', correct: false },
+    ],
+    explanation: 'Profit = Total Revenue − Total Cost = $28 − $19 = $9 profit!',
+  },
+  {
+    id: 'recap-3',
+    prompt: 'A rocket needs to travel 240 km at a speed of 60 km/h. How many hours will the trip take?',
+    options: [
+      { text: '4 hours, because Time = Distance ÷ Speed (240 ÷ 60 = 4).', correct: true },
+      { text: '180 hours, because 240 − 60 = 180.', correct: false },
+      { text: '300 hours, because 240 + 60 = 300.', correct: false },
+      { text: '2 hours, because 240 ÷ 120 = 2.', correct: false },
+    ],
+    explanation: 'Since Distance = Speed × Time, Time = Distance ÷ Speed = 240 ÷ 60 = 4 hours.',
+  },
 ];
 
-const CONFIDENCE_OPTIONS = [
-  { emoji: '🌟', text: "I'm great at solving real-life math problems!" },
-  { emoji: '👍', text: 'I can use percentages, rates, ratios, and profit & loss!' },
-  { emoji: '📚', text: "I'm still learning" },
-];
+export function ReflectPhase({
+  xp = 0,
+  stars = 0,
+  bestStreak = 0,
+  worldResults = Array(10).fill(null),
+  audioEnabled = true,
+  onComplete,
+}) {
+  const [recapIdx, setRecapIdx] = useState(0);
+  const [recapAnswers, setRecapAnswers] = useState({});
+  const [recapCompleted, setRecapCompleted] = useState(false);
+  const [reflectionText, setReflectionText] = useState('');
+  const [recapFeedback, setRecapFeedback] = useState(null);
 
-function StarRating({ stars }) {
+  const minLength = 10;
+  const currentRecapQ = RECAP_QUESTIONS[recapIdx];
+
+  useEffect(() => {
+    if (audioEnabled) {
+      narrate(reflectNarration(), true);
+    }
+    return () => stopNarration();
+  }, [audioEnabled]);
+
+  const handleRecapSelect = (opt) => {
+    playClickSound();
+    const isCorrect = opt.correct;
+    setRecapAnswers((prev) => ({ ...prev, [currentRecapQ.id]: opt.text }));
+
+    if (isCorrect) {
+      playCorrectChime();
+      setRecapFeedback({ status: 'correct', text: currentRecapQ.explanation });
+    } else {
+      sounds.wrong();
+      setRecapFeedback({ status: 'wrong', text: `Tip: ${currentRecapQ.explanation}` });
+    }
+  };
+
+  const handleNextRecap = () => {
+    playClickSound();
+    setRecapFeedback(null);
+    if (recapIdx < RECAP_QUESTIONS.length - 1) {
+      setRecapIdx((i) => i + 1);
+    } else {
+      setRecapCompleted(true);
+    }
+  };
+
+  const handleSubmit = () => {
+    playCorrectChime();
+    try {
+      confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
+    } catch {
+      // ignore
+    }
+    onComplete?.();
+  };
+
+  const charCount = reflectionText.trim().length;
+
   return (
-    <div className="star-rating" style={{ fontSize: '1.4rem', margin: '6px 0' }}>
-      {[0, 1, 2].map(i => <span key={i} className={i < stars ? 'star-filled' : 'star-empty'}>⭐</span>)}
+    <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-2 sm:p-4 relative overflow-hidden select-none z-10 w-full">
+      <FloatingSymbols />
+
+      <div className="w-full max-w-4xl max-h-[calc(100dvh-var(--header-h,56px)-16px)] reflect-card bg-[#160b38]/95 border-2 border-purple-400/40 rounded-3xl p-4 sm:p-6 shadow-2xl backdrop-blur-md flex flex-col items-center fade-in-up z-20 my-auto overflow-y-auto">
+        <div className="phase-band phase-band--reflect w-24 h-1.5 bg-indigo-400 rounded-full mb-2 shadow-[0_0_16px_rgba(129,140,248,0.85)] shrink-0" />
+
+        <div className="w-full flex items-center justify-between mb-3 shrink-0">
+          <div className="w-16 hidden sm:block" />
+          <h2 className="font-display font-black text-xl sm:text-3xl text-white flex items-center gap-2 text-center">
+            <span className="text-2xl sm:text-3xl">🏆</span>
+            <span>Real-Life Math Debrief &amp; Scorecard</span>
+          </h2>
+          <button
+            onClick={() => {
+              playClickSound();
+              narrate(reflectNarration(), true);
+            }}
+            className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-purple-900/80 border border-purple-400/40 text-purple-200 hover:bg-purple-800 cursor-pointer transition shrink-0"
+          >
+            🎙️ Alice
+          </button>
+        </div>
+
+        {/* PART 1: 3-QUESTION RECAP QUIZ */}
+        {!recapCompleted && currentRecapQ && (
+          <div className="w-full bg-[#1e1044]/95 border-2 border-purple-400/40 rounded-2xl p-4 flex flex-col items-center gap-3 mb-2 shrink-0 fade-in-up">
+            <div className="w-full flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs sm:text-sm font-bold text-amber-300 uppercase tracking-wider">
+                📝 Grade 5 Concept Recap (Question {recapIdx + 1} of {RECAP_QUESTIONS.length})
+              </span>
+              <span className="text-xs sm:text-sm text-slate-300 font-bold">
+                Discounts · Profit &amp; Loss · Speed &amp; Distance
+              </span>
+            </div>
+
+            <p className="font-display font-black text-base sm:text-xl text-white text-center leading-snug">
+              {currentRecapQ.prompt}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+              {currentRecapQ.options.map((opt, oi) => {
+                const isSelected = recapAnswers[currentRecapQ.id] === opt.text;
+                const isCorrect = opt.correct;
+                const showResult = isSelected && recapFeedback;
+
+                return (
+                  <button
+                    key={oi}
+                    onClick={() => handleRecapSelect(opt)}
+                    className={`p-3 rounded-xl border-2 font-display text-xs sm:text-sm text-left transition cursor-pointer flex items-center justify-between ${
+                      showResult
+                        ? isCorrect
+                          ? 'border-emerald-400 bg-emerald-950/80 text-white'
+                          : 'border-rose-400 bg-rose-950/80 text-white'
+                        : isSelected
+                        ? 'border-amber-400 bg-[#32175c] text-white'
+                        : 'border-white/15 bg-white/5 text-slate-200 hover:border-cyan-400'
+                    }`}
+                  >
+                    <span className="flex-1 font-bold">{opt.text}</span>
+                    <span className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-xs font-mono ml-2 shrink-0">
+                      {String.fromCharCode(65 + oi)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {recapFeedback && (
+              <div className="w-full flex flex-col sm:flex-row items-center justify-between mt-1 gap-2 bg-black/30 rounded-xl p-3">
+                <span
+                  className={`text-xs sm:text-sm font-extrabold text-left ${
+                    recapFeedback.status === 'correct' ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {recapFeedback.text}
+                </span>
+                <button
+                  onClick={handleNextRecap}
+                  className="btn-gold text-xs sm:text-sm font-black py-2 px-5 rounded-full shrink-0 cursor-pointer shadow-lg hover:scale-105 transition"
+                >
+                  {recapIdx < RECAP_QUESTIONS.length - 1 ? 'Next Question →' : 'View Scorecard ✓'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* PART 2: SCORECARD & REFLECTION */}
+        {recapCompleted && (
+          <div className="w-full flex flex-col items-center fade-in-up">
+            <div className="grid grid-cols-3 gap-3 w-full mb-3 shrink-0">
+              <div className="bg-[#1a0e42]/95 border-2 border-purple-400/35 rounded-2xl p-3 flex flex-col items-center text-center shadow-lg">
+                <span className="text-xl mb-0.5">✨</span>
+                <span className="font-display font-black text-xl sm:text-3xl text-amber-400">{xp}</span>
+                <span className="text-xs font-black text-slate-200">Total XP</span>
+              </div>
+
+              <div className="bg-[#1a0e42]/95 border-2 border-purple-400/35 rounded-2xl p-3 flex flex-col items-center text-center shadow-lg">
+                <span className="text-xl mb-0.5">⭐</span>
+                <span className="font-display font-black text-xl sm:text-3xl text-amber-400">{stars} / 30</span>
+                <span className="text-xs font-black text-slate-200">Stars</span>
+              </div>
+
+              <div className="bg-[#1a0e42]/95 border-2 border-purple-400/35 rounded-2xl p-3 flex flex-col items-center text-center shadow-lg">
+                <span className="text-xl mb-0.5">🔥</span>
+                <span className="font-display font-black text-xl sm:text-3xl text-amber-400">{bestStreak}</span>
+                <span className="text-xs font-black text-slate-200">Best Streak</span>
+              </div>
+            </div>
+
+            <div className="w-full flex flex-col items-center mb-3 shrink-0">
+              <span className="text-xs font-black text-amber-400 tracking-wider uppercase mb-1.5">
+                FAIRGROUND WORLD RESULTS
+              </span>
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 w-full">
+                {WORLDS.map((w, idx) => {
+                  const res = worldResults[idx];
+                  return (
+                    <div
+                      key={w.id}
+                      className="bg-[#1a0e42]/80 border border-purple-400/30 rounded-xl p-1.5 flex flex-col items-center justify-between text-center min-h-[46px]"
+                    >
+                      <span className="text-[11px] font-black text-slate-300">W{idx + 1}</span>
+                      <span className="text-xs font-black text-amber-400 mt-0.5">
+                        {res != null && res > 0 ? `${res}★` : '—'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="w-full flex items-start gap-3 mb-4 shrink-0">
+              <div className="w-12 h-12 rounded-full bg-[#1e0e4a] border-2 border-amber-400 flex items-center justify-center text-2xl shadow-lg shrink-0 mt-1">
+                🦉
+              </div>
+
+              <div className="flex-1 flex flex-col text-left">
+                <h3 className="font-display font-black text-sm sm:text-base text-white mb-1.5 leading-tight">
+                  Tell Ollie the Owl: Which real-life math skill (shopping discounts, market profit, or rocket speed) helps you most in everyday life, and why?
+                </h3>
+
+                <div className="w-full bg-[#0e0626] border-2 border-purple-400/40 rounded-2xl p-2.5 flex flex-col shadow-inner">
+                  <textarea
+                    rows="2"
+                    value={reflectionText}
+                    onChange={(e) => setReflectionText(e.target.value)}
+                    placeholder="Dear Ollie, I can use real-life math when..."
+                    className="w-full bg-transparent text-sm sm:text-base font-bold text-white placeholder-slate-400 outline-none resize-none font-sans"
+                  />
+                  <div className="text-xs font-black text-slate-300 text-right mt-1">
+                    {charCount} / {minLength} min characters
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              disabled={charCount < minLength}
+              onClick={handleSubmit}
+              className="btn-gold font-display font-black text-sm sm:text-lg px-8 py-2.5 rounded-full shadow-[0_0_25px_rgba(250,204,21,0.65)] hover:scale-105 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            >
+              Complete Real-Life Math Quest! 🎖️
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function ReflectQuestion({ question, onAnswer, answered }) {
-  const [sel, setSel] = useState(null);
-  const pick = opt => {
-    if (answered) return;
-    setSel(opt);
-    sounds[opt === question.correctAnswer ? 'correct' : 'wrong']();
-    setTimeout(() => onAnswer(opt === question.correctAnswer), 280);
-  };
+export function CelebrationScreen({ xp, stars, bestStreak, audioEnabled = true, onRestart }) {
+  useEffect(() => {
+    if (audioEnabled) {
+      narrate(celebrationNarration(), true);
+    }
+    try {
+      confetti({ particleCount: 160, spread: 90, origin: { y: 0.5 } });
+    } catch {
+      // ignore
+    }
+    return () => stopNarration();
+  }, [audioEnabled]);
+
   return (
-    <div>
-      <p className="question-text" style={{ fontSize: '1.15rem', marginBottom: 14 }}>
-        {question.questionText}
-      </p>
-      <div className="options-grid">
-        {question.options.map(opt => {
-          let cls = 'option-btn';
-          if (answered || sel) {
-            if (opt === question.correctAnswer) cls += ' correct';
-            else if (opt === sel) cls += ' wrong';
-            else cls += ' disabled';
-          } else if (sel === opt) cls += ' selected';
-          return <button key={opt} className={cls} onClick={() => pick(opt)} style={{ textAlign: 'center' }}>{opt}</button>;
-        })}
+    <div className="w-full h-full flex flex-col items-center justify-center p-4 relative overflow-hidden select-none z-20 bg-[#0c0424]">
+      <FloatingSymbols />
+
+      <div className="w-full max-w-md glass-card flex flex-col items-center text-center fade-in-up z-30 my-auto py-6 px-6 border-2 border-amber-400/50 rounded-3xl bg-[#160a36]/95 shadow-2xl">
+        <span className="text-6xl mb-2 animate-bounce">🏆🦉</span>
+
+        <div className="bg-[#1c0d38] border border-amber-400/40 text-amber-300 text-xs font-bold px-4 py-1 rounded-full mb-2">
+          Grade 5 Real-Life Math Mastered!
+        </div>
+
+        <h1 className="font-display font-black text-2xl sm:text-3xl text-white mb-2">
+          Real-Life Math Champion!
+        </h1>
+
+        <p className="text-slate-300 text-xs sm:text-sm mb-4 leading-relaxed font-extrabold">
+          Congratulations! You mastered percent discounts, unit prices, profit &amp; loss, ratios, and speed-distance-time across Maya &amp; Theo&apos;s School Fair Quest!
+        </p>
+
+        <div className="grid grid-cols-3 gap-2.5 w-full mb-5">
+          <div className="bg-[#1e1342] border border-purple-400/30 rounded-2xl p-2.5 text-center">
+            <span className="text-[10px] text-slate-400 font-bold block">TOTAL XP</span>
+            <span className="font-display font-black text-xl text-amber-300">{xp}</span>
+          </div>
+          <div className="bg-[#1e1342] border border-purple-400/30 rounded-2xl p-2.5 text-center">
+            <span className="text-[10px] text-slate-400 font-bold block">STARS</span>
+            <span className="font-display font-black text-xl text-amber-300">{stars} / 30</span>
+          </div>
+          <div className="bg-[#1e1342] border border-purple-400/30 rounded-2xl p-2.5 text-center">
+            <span className="text-[10px] text-slate-400 font-bold block">STREAK</span>
+            <span className="font-display font-black text-xl text-amber-300">{bestStreak}</span>
+          </div>
+        </div>
+
+        <button
+          onClick={() => {
+            playClickSound();
+            onRestart?.();
+          }}
+          className="btn-gold font-display font-black text-base py-3 px-8 rounded-full shadow-xl hover:scale-105 transition cursor-pointer"
+        >
+          Play Quest Again 🚀
+        </button>
       </div>
     </div>
   );
 }
 
-export default function ReflectPhase({ onHome, onRestart }) {
-  const [screen, setScreen] = useState('quiz'); // 'quiz' | 'confidence' | 'results'
-  const [qIndex, setQIndex] = useState(0);
-  const [answers, setAnswers] = useState([]);
-  const [confidence, setConfidence] = useState(null);
-  const questions = useMemo(() => getReflectQuestions(5), []);
-  const total = questions.length;
-
-  const handleAnswer = ok => {
-    const updated = [...answers, ok];
-    setAnswers(updated);
-    if (qIndex + 1 >= total) { setTimeout(() => setScreen('confidence'), 350); return; }
-    setTimeout(() => setQIndex(i => i + 1), 550);
-  };
-
-  const handleConfidence = (i) => {
-    setConfidence(i);
-    sounds.badge();
-    setTimeout(() => setScreen('results'), 500);
-  };
-
-  const correctCount = answers.filter(Boolean).length;
-  const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
-  const stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 50 ? 1 : 0;
-
-  if (screen === 'quiz') {
-    const q = questions[qIndex];
-    if (!q) return null;
-    return (
-      <div className="reflect-screen" style={{ justifyContent: 'center' }}>
-        <div style={{ width: '100%', maxWidth: 560 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem' }}>📓 Reflect Quiz</h2>
-            <span style={{ color: 'var(--color-text-muted)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem' }}>{qIndex + 1}/{total}</span>
-          </div>
-          <div className="progress-bar-track" style={{ marginBottom: 14 }}>
-            <div className="progress-bar-fill" style={{ width: `${(qIndex / total) * 100}%` }} />
-          </div>
-          <AnimatePresence mode="wait">
-            <motion.div key={qIndex} className="reflect-card glass-card"
-              initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }}>
-              <ReflectQuestion question={q} onAnswer={handleAnswer} answered={answers.length > qIndex} />
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
-    );
-  }
-
-  if (screen === 'confidence') {
-    return (
-      <div className="reflect-screen" style={{ justifyContent: 'center' }}>
-        <div className="reflect-card glass-card" style={{ width: '100%', maxWidth: 520, textAlign: 'center' }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', marginBottom: 10 }}>💭 How do you feel?</h2>
-          <p style={{ fontWeight: 700, marginBottom: 16, fontSize: '1.05rem' }}>How confident do you feel about solving real-life math problems?</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {CONFIDENCE_OPTIONS.map((opt, i) => (
-              <button key={i} className={`option-btn${confidence === i ? ' selected' : ''}`}
-                onClick={() => handleConfidence(i)}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'flex-start', textAlign: 'left' }}>
-                <span style={{ fontSize: '1.5rem' }}>{opt.emoji}</span>
-                <span>{opt.text}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Results
-  return (
-    <div className="reflect-screen">
-      <div style={{ width: '100%', maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 16 }}>
-        {/* Score */}
-        <div className="reflect-card glass-card" style={{ textAlign: 'center' }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', marginBottom: 12 }}>🏁 Quiz Complete!</h2>
-          <ProgressRing value={pct} displayValue={`${correctCount}/${total}`} label="Score" size={130} />
-          <StarRating stars={stars} />
-          <p style={{ color: 'var(--color-text-muted)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', marginTop: 6 }}>
-            {pct >= 80 ? "Outstanding! You're a Real-Life Math Master! 🏆" : pct >= 60 ? "Well done! Keep practising! 💪" : "Review the key facts below 📚"}
-          </p>
-        </div>
-
-        {/* Key takeaways */}
-        <div className="reflect-card glass-card">
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', marginBottom: 12 }}>📌 Key Takeaways</h3>
-          <ul className="takeaways-list">
-            {TAKEAWAYS.map((t, i) => (
-              <motion.li key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}>
-                <span className="takeaway-icon">{t.icon}</span><span>{t.text}</span>
-              </motion.li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Fact box */}
-        <div className="conversion-fact-box">
-          <span className="mass-value">Turn the Story into a Math Sentence, Then Solve It</span>
-          <div style={{ fontSize: '0.95rem', marginTop: 4, color: 'rgba(255,255,255,0.65)' }}>
-            This same trick applies to percentages, rates, ratios, and profit & loss alike
-          </div>
-        </div>
-
-        {/* Badge */}
-        <div className="reflect-badge glass-card">
-          <span className="reflect-badge-icon">🏆</span>
-          <div>
-            <div className="reflect-badge-title">What I Learned Today</div>
-            <div className="reflect-badge-sub">Real-Life Math — Percentages, Rates, Ratios &amp; Profit/Loss</div>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-          <Button variant="outline" size="sm" onClick={onRestart}>🔄 Try Again</Button>
-          <Button variant="primary" size="sm" onClick={onHome}>🏠 Home</Button>
-        </div>
-      </div>
-    </div>
-  );
-}
+export default ReflectPhase;

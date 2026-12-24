@@ -5,34 +5,31 @@ export const FLOAT_ITEMS = [
   '🛒', '💰', '🚀', '🏷️', '📊', '🧮', '🦉',
 ];
 
-/**
- * Decorative floating real-life-math-themed symbols drifting up the
- * background. Purely visual — aria-hidden, respects prefers-reduced-motion
- * via CSS.
- */
-export default function FloatingSymbols({ count = 16 }) {
+export function FloatingSymbols({ count = 16 }) {
   const items = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => {
         const symbol = FLOAT_ITEMS[i % FLOAT_ITEMS.length];
         return {
           symbol,
-          left: Math.random() * 100,
-          delay: Math.random() * 20,
-          duration: 16 + Math.random() * 10,
+          left: (i * 6.5 + (i % 3) * 2) % 96,
+          top: (i * 11 + 5) % 90,
+          delay: (i * 1.3) % 16,
+          duration: 18 + (i % 6) * 2,
         };
       }),
     [count]
   );
 
   return (
-    <div className="floating-numbers" aria-hidden="true">
+    <div className="floating-bg-container" aria-hidden="true">
       {items.map((item, idx) => (
         <span
           key={idx}
-          className="floating-number"
+          className="floating-bg-item text-3xl sm:text-4xl"
           style={{
             left: `${item.left}%`,
+            top: `${item.top}%`,
             animationDelay: `${item.delay}s`,
             animationDuration: `${item.duration}s`,
           }}
@@ -43,3 +40,5 @@ export default function FloatingSymbols({ count = 16 }) {
     </div>
   );
 }
+
+export default FloatingSymbols;

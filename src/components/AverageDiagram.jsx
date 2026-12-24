@@ -1,9 +1,4 @@
 // src/components/AverageDiagram.jsx
-// A small row of data-value chips (e.g. points scored across 3 games) plus
-// a highlighted "Mean" result node — used for real-life statistics
-// questions (average speed, average price, average score). Missing value
-// can be any one data chip, or the mean itself.
-
 const CHIP_COLOURS = [
   { fill: '#4A90D9', stroke: '#2E5C8A' },
   { fill: '#9C7FD8', stroke: '#6A4C93' },
@@ -11,10 +6,10 @@ const CHIP_COLOURS = [
 ];
 
 export default function AverageDiagram({
-  values = [],       // [{ slot, label, value }]
+  values = [],
   meanLabel = 'Mean',
   meanValue,
-  missing = 'none',  // one of values[].slot, or 'mean'
+  missing = 'none',
   previewValue = null,
   unit = '',
 }) {
@@ -29,12 +24,11 @@ export default function AverageDiagram({
 
   return (
     <svg
-      viewBox="0 0 280 220"
+      viewBox="0 0 280 236"
       className="shape-dims-diagram"
       role="img"
       aria-label={`Data values with ${meanLabel} bond diagram`}
     >
-      {/* Data value chips */}
       {values.map((v, i) => {
         const colour = CHIP_COLOURS[i % CHIP_COLOURS.length];
         const cx = startX + i * spacing;
@@ -42,30 +36,35 @@ export default function AverageDiagram({
         const text = displayFor(v.slot, v.value);
         return (
           <g key={v.slot}>
-            <rect x={cx - 40} y="24" width="80" height="34" rx="17"
+            <rect
+              x={cx - 40} y="16" width="80" height="34" rx="17"
               fill={isMissing ? '#FFF9C4' : colour.fill}
               stroke={isMissing ? '#FFB300' : colour.stroke}
-              strokeWidth="3" strokeDasharray={isMissing ? '5 4' : 'none'} />
-            <text x={cx} y="46" textAnchor="middle" className="diagram-num-sm">{text}</text>
-            <text x={cx} y="76" textAnchor="middle" className="diagram-label">{v.label}</text>
+              strokeWidth="3"
+              strokeDasharray={isMissing ? '5 4' : 'none'}
+            />
+            <text x={cx} y="38" textAnchor="middle" className="diagram-num-sm">{text}</text>
+            <text x={cx} y="68" textAnchor="middle" className="diagram-label">{v.label}</text>
           </g>
         );
       })}
 
-      {/* Branch lines to Mean node */}
       {values.map((v, i) => (
-        <line key={`ln-${v.slot}`} x1={startX + i * spacing} y1="58" x2="140" y2="150" stroke="#9B8AC4" strokeWidth="2.5" />
+        <line key={`ln-${v.slot}`} x1={startX + i * spacing} y1="76" x2="140" y2="132" stroke="#9B8AC4" strokeWidth="2.5" />
       ))}
 
-      {/* Mean result node */}
-      <circle cx="140" cy="178" r="38"
+      <circle
+        cx="140" cy="168" r="34"
         fill={missing === 'mean' ? '#FFF9C4' : '#FFD54F'}
         stroke={missing === 'mean' ? '#FFB300' : '#FF8F00'}
-        strokeWidth="3" strokeDasharray={missing === 'mean' ? '6 4' : 'none'} />
-      <text x="140" y="185" textAnchor="middle" className="diagram-num">
+        strokeWidth="3"
+        strokeDasharray={missing === 'mean' ? '6 4' : 'none'}
+      />
+      <text x="140" y="175" textAnchor="middle" className="diagram-num">
         {missing === 'mean' ? (previewValue ?? '?') : meanValue}{unit ? ` ${unit}` : ''}
       </text>
-      <text x="140" y="212" textAnchor="middle" className="diagram-label">{meanLabel}</text>
+      {/* Placed cleanly below circle bottom (168 + 34 = 202) */}
+      <text x="140" y="222" textAnchor="middle" className="diagram-label">{meanLabel}</text>
     </svg>
   );
 }

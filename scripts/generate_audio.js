@@ -1,18 +1,14 @@
 // scripts/generate_audio.js
-//
-// Pre-generates all known narration phrases as .mp3 files into
-// public/assets/audio/ and writes src/utils/audioMap.js.
-//
-// Usage: npm run generate-audio
-// Requires: VITE_ELEVENLABS_API_KEY in .env.local
+// Pre-generates all narration phrases with Alice voice (Xb7hH8MSUJpSbSDYk0k2)
+// into public/assets/audio/ and writes src/utils/audioMap.js.
 
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// ── Load .env.local ────────────────────────────────────────────────────────
 function loadEnv() {
   const envPath = path.join(__dirname, '..', '.env.local');
   if (!fs.existsSync(envPath)) return;
@@ -27,12 +23,7 @@ function loadEnv() {
 loadEnv();
 
 const API_KEY = process.env.VITE_ELEVENLABS_API_KEY;
-if (!API_KEY) {
-  console.error('❌  VITE_ELEVENLABS_API_KEY not set in .env.local');
-  process.exit(1);
-}
-
-const VOICE_ID = 'Xb7hH8MSUJpSbSDYk0k2';
+const VOICE_ID = 'Xb7hH8MSUJpSbSDYk0k2'; // Alice
 const VOICE_MODEL = 'eleven_multilingual_v2';
 const AUDIO_DIR = path.join(__dirname, '..', 'public', 'assets', 'audio');
 const MAP_PATH  = path.join(__dirname, '..', 'src', 'utils', 'audioMap.js');
@@ -47,167 +38,110 @@ const VOICE_SETTINGS = {
   instruction:   { stability: 0.65, similarity_boost: 0.80, style: 0.30 },
 };
 
-// ── Phrases to pre-generate ────────────────────────────────────────────────
-// Every string here must exactly match the text passed to playNarration()
-// in src/utils/narration.js, so audioMap.js lookups succeed at runtime.
-// Generated from the segments actually fired by the app — keep this in
-// sync whenever narration.js changes. Units are always spelled out in full
-// ("centimeters", "square centimeters", "cubic centimeters") — never "cm",
-// "cm²", "cm³", or "g" — so narration reads naturally instead of stumbling
-// over symbols or abbreviations.
 const phrases = [
-  // WONDER — narrated text is built from each WONDER_QUESTIONS entry
-  // (question + subtext), with symbols and units spelled out in full for speech.
-  { text: "Hmm, I wonder! A 60 dollars jacket is 25 percent off. How much money do you save?", style: 'encouragement' },
-  { text: "Percentages show up every time you shop — knowing them means you never overpay!", style: 'thinking' },
-  { text: "Hmm, I wonder! A car travels 150 kilometers in 3 hours. What is its speed?", style: 'encouragement' },
-  { text: "Speed is just a rate — distance shared out evenly over time!", style: 'thinking' },
-  { text: "Hmm, I wonder! A bake shop buys cupcake supplies for 8 dollars and sells the batch for 20 dollars. What is the profit?", style: 'encouragement' },
-  { text: "Every business — even a school bake sale — depends on tracking profit and loss!", style: 'thinking' },
-  { text: "Hmm, I wonder! One store sells 5 apples for 2.50 dollars. Another sells 8 apples for 4.80 dollars. Which is the better deal?", style: 'encouragement' },
-  { text: "Finding the unit price lets you compare any two deals fairly!", style: 'thinking' },
-  { text: "Hmm, I wonder! Why do real engineers use rate, ratio, and percentage math to launch rockets and run businesses?", style: 'encouragement' },
-  { text: "The exact same math from your classroom powers real missions — in space and on the sales floor!", style: 'thinking' },
-  // STORY — Maya & Theo's Real-Life Math Challenge
-  { text: "Maya and Theo just signed up for the school fair's Real-Life Math Challenge — three booths that test whether classroom math actually works out in the real world. First stop: the Shopping booth, where a 60 dollar jacket is on sale for 25 percent off. Before they can move on, they have to figure out the real price.", style: 'statement' },
-  { text: "Ollie the owl swooped in with a secret: the exact same formulas from class are the tools people use every single day. A percentage tells you exactly how much you save on a sale. A rate tells you how fast something is moving. And profit versus loss tells a business owner whether they're actually making money. Twenty-five percent of sixty dollars is fifteen dollars, so that jacket really costs forty-five dollars.", style: 'statement' },
-  { text: "Math shows up in more places than you'd think, said Ollie. At a shop, percentages find your discount. Running a stall, profit and loss show if you're earning money. And even launching a rocket depends on rate — distance divided by time. Whichever quest you're on, the trick is always the same: turn the real-world story into a math sentence, then solve it.", style: 'statement' },
-  { text: "With the jacket's real price figured out, Maya and Theo raced off toward the market stall and the launch pad, ready to prove that real-life math is everywhere once you know how to look for it. Your turn now!", style: 'celebration' },
-  // SIMULATE
-  { text: "Mission one — Shopping! Tap to build each item's price in equal parts, and discover the sale price for yourself. Let's go!", style: 'statement' },
-  { text: "Mission two — Business! Tap to fill each customer's order at your stall, and discover whether you made a profit or a loss.", style: 'statement' },
-  { text: "Final mission — Space! Tap fuel cells to power every hour of the flight, and watch the total distance add up. You've got this!", style: 'statement' },
-  // PRACTICE — correct / wrong feedback
-  { text: "Excellent! You've got it!", style: 'encouragement' },
-  { text: "Brilliant! Keep going!", style: 'encouragement' },
-  { text: "That's exactly right! Well done!", style: 'encouragement' },
-  { text: "Not quite, but good try! Remember, turn the story into a math sentence first.", style: 'thinking' },
-  { text: "Almost! Double-check your percent, rate, or profit calculation and try again.", style: 'thinking' },
-  // PRACTICE — Boss Battle
-  { text: "The Boss Battle begins! Answer the questions correctly to defeat the boss and claim your Real-Life Math Master trophy!", style: 'emphasis' },
-  { text: "You defeated the boss! The Golden Real-Life Math Trophy is yours!", style: 'celebration' },
-  // INTRO / reserved — not currently narrated on-screen, but pre-generated
-  // for future use (e.g. if IntroScreen narration is wired in later).
-  { text: "Let's go on a mission to solve real-life math, from the shop to outer space!", style: 'encouragement' },
+  // INTRO
+  { text: "Welcome to Real-Life Math Quest! Join Maya, Theo, and Ollie the Owl as we solve shopping deals, market stall profits, and rocket launches using Grade 5 math!", style: 'encouragement' },
+  // WONDER
+  { text: "Hmm, I wonder! A sixty-dollar jacket at the school fair is twenty-five percent off. How much money do you save, and what do you pay?", style: 'question' },
+  { text: "Percentages show up every time you shop. Knowing how to find twenty-five percent means you never overpay!", style: 'thinking' },
+  { text: "Hmm, I wonder! Maya and Theo spend twenty dollars on lemonade and cupcake supplies, then sell thirty-two dollars worth of treats. Did they make a profit or a loss?", style: 'question' },
+  { text: "Every real business tracks cost versus money earned so they know if they made a profit!", style: 'thinking' },
+  { text: "Hmm, I wonder! A model rocket flies at forty kilometers per hour for three hours. How far does it travel?", style: 'question' },
+  { text: "Speed is just distance each hour. Multiply speed by time to find the total distance!", style: 'thinking' },
+  // STORY (3 Sections A, B, C)
+  { text: "Section A: Smart Shopping and Percent Discounts. Maya and Theo arrive at the School Fair Gear Booth and spot a sixty-dollar jacket marked twenty-five percent off. Twenty-five percent means one quarter of the price, which is fifteen dollars off, so the jacket costs forty-five dollars!", style: 'statement' },
+  { text: "Key takeaway: Find the discount amount first, then subtract from the original price. And compare unit prices so you always pick the better buy!", style: 'emphasis' },
+  { text: "Section B: Market Stall Profit and Loss. Next, Maya and Theo open their Lemonade and Cupcake Stall. They spend twenty dollars on supplies and booth rent. Lemonade sells for three dollars and cupcakes sell for four dollars. When total sales beat total costs, you earn a profit!", style: 'statement' },
+  { text: "Key takeaway: Profit equals total sales minus total costs. If costs are higher than sales, you have a loss!", style: 'emphasis' },
+  { text: "Section C: Rocket Launch Speed, Distance, and Time. At the Science Fair Launchpad, Theo plans a rocket flight. Distance equals speed times time. Flying at forty kilometers per hour for three hours covers one hundred twenty kilometers!", style: 'statement' },
+  { text: "Key takeaway: Multiply speed by time to find distance, or divide distance by speed or time to find the missing part. Now let's enter the Simulation Lab!", style: 'celebration' },
+  // SIMULATE (3 Stations A, B, C + interactive feedback)
+  { text: "Welcome to Station A: Fairground Gear Shop!", style: 'statement' },
+  { text: "Select the matching item right from the shop shelf, calculate the percent discount or unit price, and check the customer's change!", style: 'instruction' },
+  { text: "Welcome to Station B: Maya and Theo's Market Stall!", style: 'statement' },
+  { text: "Tap the food items on the stall counter to fill each customer order, add up the bill, and compare revenue against your stall expenses!", style: 'instruction' },
+  { text: "Welcome to Station C: Rocket Launchpad Control!", style: 'statement' },
+  { text: "Pick your space target, choose the right rocket speed and flight hours to match the target distance, load the fuel cells, and launch!", style: 'instruction' },
+  { text: "Great pick! Now work out the discount and sale price on the register.", style: 'encouragement' },
+  { text: "Checkout complete! That receipt adds up perfectly.", style: 'celebration' },
+  { text: "Order packed! Now check your register and figure out your profit or loss.", style: 'encouragement' },
+  { text: "Great stall management! Your math ledger is spot on.", style: 'celebration' },
+  { text: "Three, two, one, liftoff! Your rocket reached the exact target distance!", style: 'celebration' },
+  { text: "Station complete! You solved every real-world Grade 5 challenge!", style: 'celebration' },
+  // PRACTICE
+  { text: "Excellent! You've got it!", style: 'encouragement', existing: 'assets/audio/audio_excellent_youve_got_it_17.mp3' },
+  { text: "Brilliant! Keep going!", style: 'encouragement', existing: 'assets/audio/audio_brilliant_keep_going_18.mp3' },
+  { text: "That's exactly right! Well done!", style: 'encouragement', existing: 'assets/audio/audio_thats_exactly_right_well_done_19.mp3' },
+  { text: "Not quite, but good try! Remember, turn the story into a math sentence first.", style: 'thinking', existing: 'assets/audio/audio_not_quite_but_good_try_remember_turn_the_story_into_a_m_20.mp3' },
+  { text: "Almost! Double-check your percent, rate, or profit calculation and try again.", style: 'thinking', existing: 'assets/audio/audio_almost_doublecheck_your_percent_rate_or_profit_calculat_21.mp3' },
+  { text: "Turn the real-life story into a math sentence step by step.", style: 'thinking' },
+  { text: "The Boss Battle begins! Answer five questions with three lives to defeat the boss and claim your badge!", style: 'emphasis' },
+  { text: "You defeated the boss! Amazing Grade 5 math power!", style: 'celebration' },
+  { text: "World complete! Awesome job solving real-life math problems!", style: 'celebration' },
+  // REFLECT & CELEBRATION
+  { text: "Welcome to the Reflect Phase! Complete the three quick recap questions and share what you learned with Ollie the Owl.", style: 'statement' },
+  { text: "Congratulations! You completed the Grade 5 Real-Life Math Quest! You are officially a Real-Life Math Champion!", style: 'celebration' },
 ];
 
-
-// ── Helpers ───────────────────────────────────────────────────────────────
-function slugify(text) {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, '')
-    .trim()
-    .replace(/\s+/g, '_')
-    .slice(0, 55);
-}
-
-// ── CLI args ──────────────────────────────────────────────────────────────
-// node scripts/generate_audio.js --index 4
-// node scripts/generate_audio.js --text "Hello there!" --style celebration
-// node scripts/generate_audio.js --list                (show all phrases + indices)
-function parseArgs() {
-  const args = process.argv.slice(2);
-  const out = {};
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--index') out.index = parseInt(args[++i], 10);
-    if (args[i] === '--text') out.text = args[++i];
-    if (args[i] === '--style') out.style = args[++i];
-    if (args[i] === '--list') out.list = true;
-  }
-  return out;
+function filenameFor(text) {
+  const hash = crypto.createHash('md5').update(text).digest('hex').slice(0, 8);
+  const slug = text.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\s+/g, '_').slice(0, 42);
+  return `alice_${slug}_${hash}.mp3`;
 }
 
 async function generateAudio(text, style) {
   const settings = VOICE_SETTINGS[style] ?? VOICE_SETTINGS.statement;
-  const res = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'xi-api-key': API_KEY },
-      body: JSON.stringify({ text, model_id: VOICE_MODEL, voice_settings: settings }),
-    }
-  );
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'xi-api-key': API_KEY },
+    body: JSON.stringify({ text, model_id: VOICE_MODEL, voice_settings: settings }),
+  });
   if (!res.ok) throw new Error(`ElevenLabs error ${res.status}: ${await res.text()}`);
-  const buf = await res.arrayBuffer();
-  return Buffer.from(buf);
+  return Buffer.from(await res.arrayBuffer());
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────
 (async () => {
   fs.mkdirSync(AUDIO_DIR, { recursive: true });
-  const { index, text: cliText, style: cliStyle, list } = parseArgs();
-
-  if (list) {
-    phrases.forEach((p, i) => console.log(`[${i}] (${p.style}) ${p.text.slice(0, 70)}…`));
-    return;
-  }
-
-  if (cliText) {
-    const style = cliStyle || 'statement';
-    const filename = `audio_${slugify(cliText)}.mp3`;
-    const filePath = path.join(AUDIO_DIR, filename);
-    console.log(`🎙  Generating single statement (${style}): "${cliText.slice(0, 60)}…"`);
-    const buf = await generateAudio(cliText, style);
-    fs.writeFileSync(filePath, buf);
-    console.log(`✅  Saved: public/assets/audio/${filename}`);
-    return;
-  }
-
-  if (Number.isInteger(index)) {
-    const phrase = phrases[index];
-    if (!phrase) {
-      console.error(`❌  No phrase at index ${index}. Run with --list to see valid indices.`);
-      return;
-    }
-    const filename = `audio_${slugify(phrase.text)}_${index}.mp3`;
-    const filePath = path.join(AUDIO_DIR, filename);
-    console.log(`🎙  Generating [${index}] ${phrase.style}: "${phrase.text.slice(0, 60)}…"`);
-    const buf = await generateAudio(phrase.text, phrase.style);
-    fs.writeFileSync(filePath, buf);
-    console.log(`✅  Saved: public/assets/audio/${filename}`);
-    console.log(`ℹ️   This single run does NOT rewrite audioMap.js — run without flags to regenerate the full map.`);
-    return;
-  }
-
-  // No flags: full batch generation
-  const audioMapEntries = [];
+  const entries = [];
   let generated = 0;
 
   for (let i = 0; i < phrases.length; i++) {
-    const { text, style } = phrases[i];
-    const filename = `audio_${slugify(text)}_${i}.mp3`;
+    const { text, style, existing } = phrases[i];
+    if (existing && fs.existsSync(path.join(__dirname, '..', 'public', existing))) {
+      entries.push([text, existing]);
+      continue;
+    }
+
+    const filename = filenameFor(text);
     const filePath = path.join(AUDIO_DIR, filename);
     const assetPath = `assets/audio/${filename}`;
 
-    audioMapEntries.push([text, assetPath]);
+    if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
+      entries.push([text, assetPath]);
+      continue;
+    }
 
-    if (fs.existsSync(filePath)) {
-      console.log(`⏭  Skipping (exists): ${filename}`);
+    if (!API_KEY) {
+      console.warn(`⚠️ No VITE_ELEVENLABS_API_KEY set; skipping generation for: "${text.slice(0, 40)}…"`);
       continue;
     }
 
     try {
-      process.stdout.write(`🎙  Generating [${i + 1}/${phrases.length}] ${style}: "${text.slice(0, 48)}…" `);
+      process.stdout.write(`🎙 Generating Alice [${i + 1}/${phrases.length}] "${text.slice(0, 45)}…" `);
       const buf = await generateAudio(text, style);
       fs.writeFileSync(filePath, buf);
-      console.log(`✓ ${filename}`);
+      entries.push([text, assetPath]);
       generated++;
-      await new Promise((r) => setTimeout(r, 400));
+      console.log(`✓ (${buf.length} bytes)`);
+      await new Promise((r) => setTimeout(r, 350));
     } catch (err) {
-      console.error(`\n❌  Failed: ${err.message}`);
+      console.error(`❌ Failed: ${err.message}`);
     }
   }
 
-  const mapContent = `// src/utils/audioMap.js
-// AUTO-GENERATED by scripts/generate_audio.js — do not edit by hand.
-// Run \`npm run generate-audio\` to regenerate.
-
-export const audioMap = {
-${audioMapEntries.map(([text, p]) => `  ${JSON.stringify(text)}: ${JSON.stringify(p)},`).join('\n')}
-};
-`;
-  fs.writeFileSync(MAP_PATH, mapContent);
-
-  console.log(`\n✅  Done. Generated ${generated} new files. audioMap.js updated (${audioMapEntries.length} entries).`);
+  const mapContent = `// src/utils/audioMap.js\n// AUTO-GENERATED by scripts/generate_audio.js\nexport const audioMap = {\n${entries
+    .map(([t, p]) => `  ${JSON.stringify(t)}: ${JSON.stringify(p)},`)
+    .join('\n')}\n};\n`;
+  fs.writeFileSync(MAP_PATH, mapContent, 'utf-8');
+  console.log(`\n✅ Done. Generated ${generated} new Alice MP3s. audioMap.js has ${entries.length} entries.`);
 })();
