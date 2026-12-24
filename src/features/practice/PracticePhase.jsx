@@ -262,7 +262,7 @@ export default function PracticePhase({
                     Play Fairground Worlds
                   </h2>
                   <span className="text-xs sm:text-sm font-extrabold text-emerald-300">
-                    10 Grade 5 Math Worlds · {completedWorldsCount} / 10 Worlds Played
+                    10 Grade 6 Math Worlds · {completedWorldsCount} / 10 Worlds Played
                   </span>
                 </div>
               </div>

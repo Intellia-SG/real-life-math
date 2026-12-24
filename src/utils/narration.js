@@ -11,7 +11,7 @@ export const instruct  = (text) => ({ text, style: 'instruction' });
 // ─── INTRO ────────────────────────────────────────────────────────────────
 export function introNarration() {
   return [
-    cheer("Welcome to Real-Life Math Quest! Join Maya, Theo, and Ollie the Owl as we solve shopping deals, market stall profits, and rocket launches using Grade 5 math!")
+    cheer("Welcome to Real-Life Math Quest! Join Maya, Theo, and Ollie the Owl as we solve shopping deals, market stall profits, and rocket launches using Grade 6 math!")
   ];
 }
 
@@ -79,7 +79,7 @@ export function simFeedbackNarration(key) {
     stall_order_right: cheer("Order packed! Now check your register and figure out your profit or loss."),
     stall_round_done: celebrate("Great stall management! Your math ledger is spot on."),
     space_launch: celebrate("Three, two, one, liftoff! Your rocket reached the exact target distance!"),
-    station_complete: celebrate("Station complete! You solved every real-world Grade 5 challenge!"),
+    station_complete: celebrate("Station complete! You solved every real-world Grade 6 challenge!"),
   };
   return map[key] ? [map[key]] : [];
 }
@@ -105,7 +105,7 @@ export function bossBattleNarration() {
 }
 
 export function bossWinNarration() {
-  return [celebrate("You defeated the boss! Amazing Grade 5 math power!")];
+  return [celebrate("You defeated the boss! Amazing Grade 6 math power!")];
 }
 
 export function worldCompleteNarration() {
@@ -121,6 +121,6 @@ export function reflectNarration() {
 
 export function celebrationNarration() {
   return [
-    celebrate("Congratulations! You completed the Grade 5 Real-Life Math Quest! You are officially a Real-Life Math Champion!")
+    celebrate("Congratulations! You completed the Grade 6 Real-Life Math Quest! You are officially a Real-Life Math Champion!")
   ];
 }

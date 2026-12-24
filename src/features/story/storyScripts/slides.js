@@ -6,7 +6,7 @@ export const STORY_SLIDES = [
     section: 'A',
     panel: 1,
     title: 'Section A: Smart Shopping & Percent Discounts',
-    text: "Maya and Theo walked into the School Fair Gear Booth (Booth A). Maya spotted a $60 adventure jacket with a bright '25% OFF' tag, next to backpacks, caps, and sneakers. Ollie the Owl showed them the Grade 5 trick: 25% means one quarter (÷ 4), so 25% of $60 is $15 saved — making the real sale price $60 − $15 = $45! And when comparing multi-packs, dividing Total Price ÷ Quantity reveals the Unit Price so you always pick the better buy.",
+    text: "Maya and Theo walked into the School Fair Gear Booth (Booth A). Maya spotted a $60 adventure jacket with a bright '25% OFF' tag, next to backpacks, caps, and sneakers. Ollie the Owl showed them the Grade 6 trick: 25% means one quarter (÷ 4), so 25% of $60 is $15 saved — making the real sale price $60 − $15 = $45! And when comparing multi-packs, dividing Total Price ÷ Quantity reveals the Unit Price so you always pick the better buy.",
     highlight: 'Discount = Percent × Price · Sale Price = Price − Discount · Unit Price = Total ÷ Qty',
     character: 'Maya',
     characterEmoji: '👧',

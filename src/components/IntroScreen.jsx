@@ -50,7 +50,7 @@ export function IntroScreen({ onBegin, muted = false, onToggleMute }) {
       <div className="relative w-full max-w-4xl flex flex-col items-center text-center fade-in-up z-20 my-auto justify-between py-2">
         {/* Curriculum Pill Badge */}
         <div className="bg-[#1c0d38] border-2 border-amber-400/50 text-amber-300 text-xs sm:text-sm font-extrabold px-5 py-1 rounded-full shadow-lg mb-2.5 tracking-wide shrink-0">
-          ✨ Grade 5 · Real-Life Math Applications
+          ✨ Grade 6 · Real-Life Math Applications
         </div>
 
         {/* Title */}

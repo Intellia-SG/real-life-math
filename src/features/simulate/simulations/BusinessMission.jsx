@@ -44,7 +44,7 @@ const STALL_ROUNDS = [
   {
     id: 'party-goal',
     mode: 'hit_revenue',
-    badge: 'Round 3 of 3 · Grade 5 Party Goal',
+    badge: 'Round 3 of 3 · Grade 6 Party Goal',
     orderTitle: 'Class Party Order',
     orderText: 'Supply cost is $12. Tap items to build ANY tray worth $24 so you earn a $12 Profit!',
     targetRevenue: 24,

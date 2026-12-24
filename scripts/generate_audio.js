@@ -40,7 +40,7 @@ const VOICE_SETTINGS = {
 
 const phrases = [
   // INTRO
-  { text: "Welcome to Real-Life Math Quest! Join Maya, Theo, and Ollie the Owl as we solve shopping deals, market stall profits, and rocket launches using Grade 5 math!", style: 'encouragement' },
+  { text: "Welcome to Real-Life Math Quest! Join Maya, Theo, and Ollie the Owl as we solve shopping deals, market stall profits, and rocket launches using Grade 6 math!", style: 'encouragement' },
   // WONDER
   { text: "Hmm, I wonder! A sixty-dollar jacket at the school fair is twenty-five percent off. How much money do you save, and what do you pay?", style: 'question' },
   { text: "Percentages show up every time you shop. Knowing how to find twenty-five percent means you never overpay!", style: 'thinking' },
@@ -67,7 +67,7 @@ const phrases = [
   { text: "Order packed! Now check your register and figure out your profit or loss.", style: 'encouragement' },
   { text: "Great stall management! Your math ledger is spot on.", style: 'celebration' },
   { text: "Three, two, one, liftoff! Your rocket reached the exact target distance!", style: 'celebration' },
-  { text: "Station complete! You solved every real-world Grade 5 challenge!", style: 'celebration' },
+  { text: "Station complete! You solved every real-world Grade 6 challenge!", style: 'celebration' },
   // PRACTICE
   { text: "Excellent! You've got it!", style: 'encouragement', existing: 'assets/audio/audio_excellent_youve_got_it_17.mp3' },
   { text: "Brilliant! Keep going!", style: 'encouragement', existing: 'assets/audio/audio_brilliant_keep_going_18.mp3' },
@@ -76,11 +76,11 @@ const phrases = [
   { text: "Almost! Double-check your percent, rate, or profit calculation and try again.", style: 'thinking', existing: 'assets/audio/audio_almost_doublecheck_your_percent_rate_or_profit_calculat_21.mp3' },
   { text: "Turn the real-life story into a math sentence step by step.", style: 'thinking' },
   { text: "The Boss Battle begins! Answer five questions with three lives to defeat the boss and claim your badge!", style: 'emphasis' },
-  { text: "You defeated the boss! Amazing Grade 5 math power!", style: 'celebration' },
+  { text: "You defeated the boss! Amazing Grade 6 math power!", style: 'celebration' },
   { text: "World complete! Awesome job solving real-life math problems!", style: 'celebration' },
   // REFLECT & CELEBRATION
   { text: "Welcome to the Reflect Phase! Complete the three quick recap questions and share what you learned with Ollie the Owl.", style: 'statement' },
-  { text: "Congratulations! You completed the Grade 5 Real-Life Math Quest! You are officially a Real-Life Math Champion!", style: 'celebration' },
+  { text: "Congratulations! You completed the Grade 6 Real-Life Math Quest! You are officially a Real-Life Math Champion!", style: 'celebration' },
 ];
 
 function filenameFor(text) {

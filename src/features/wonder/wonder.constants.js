@@ -19,7 +19,7 @@ export const WONDER_QUESTIONS = [
     visualLeft: { label: 'Money Spent', value: '$20', sub: 'Supplies & booth', tone: 'rose' },
     visualMid: { label: 'Sales Earned', value: '$32', sub: 'Into cash box', tone: 'amber' },
     visualRight: { label: 'Profit Earned', value: '+ $12', sub: '$32 − $20 = $12', tone: 'emerald' },
-    subtext: 'Every business — even a Grade 5 school bake sale — depends on tracking profit and loss!',
+    subtext: 'Every business — even a Grade 6 school bake sale — depends on tracking profit and loss!',
     ollieQuote: '"Revenue minus expenses tells a business owner whether their stall is earning money!"',
   },
   {

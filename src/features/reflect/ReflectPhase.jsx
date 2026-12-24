@@ -131,7 +131,7 @@ export function ReflectPhase({
           <div className="w-full bg-[#1e1044]/95 border-2 border-purple-400/40 rounded-2xl p-4 flex flex-col items-center gap-3 mb-2 shrink-0 fade-in-up">
             <div className="w-full flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs sm:text-sm font-bold text-amber-300 uppercase tracking-wider">
-                📝 Grade 5 Concept Recap (Question {recapIdx + 1} of {RECAP_QUESTIONS.length})
+                📝 Grade 6 Concept Recap (Question {recapIdx + 1} of {RECAP_QUESTIONS.length})
               </span>
               <span className="text-xs sm:text-sm text-slate-300 font-bold">
                 Discounts · Profit &amp; Loss · Speed &amp; Distance
@@ -296,7 +296,7 @@ export function CelebrationScreen({ xp, stars, bestStreak, audioEnabled = true, 
         <span className="text-6xl mb-2 animate-bounce">🏆🦉</span>
 
         <div className="bg-[#1c0d38] border border-amber-400/40 text-amber-300 text-xs font-bold px-4 py-1 rounded-full mb-2">
-          Grade 5 Real-Life Math Mastered!
+          Grade 6 Real-Life Math Mastered!
         </div>
 
         <h1 className="font-display font-black text-2xl sm:text-3xl text-white mb-2">

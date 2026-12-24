@@ -55,7 +55,7 @@ export default function StoryPhase({ audioEnabled = true, onComplete, onSlideCha
             </span>
             <span className="text-white/30 hidden sm:inline">•</span>
             <span className="text-purple-300 text-xs sm:text-base font-extrabold truncate">
-              Grade 5 School Fair Math Challenge
+              Grade 6 School Fair Math Challenge
             </span>
           </div>
 

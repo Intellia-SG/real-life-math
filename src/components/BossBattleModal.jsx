@@ -19,7 +19,7 @@ export function BossBattleModal({ isOpen = true, boss, worldName, lives = 3, onS
         </h2>
 
         <p className="text-slate-200 text-xs sm:text-sm mb-4 leading-relaxed font-semibold">
-          Turn every real-world story into a math sentence! Answer 5 Grade 5 questions with 3 lives to defeat the boss and win <span className="text-amber-300 font-bold font-display">&ldquo;{boss.reward}&rdquo;</span>!
+          Turn every real-world story into a math sentence! Answer 5 Grade 6 questions with 3 lives to defeat the boss and win <span className="text-amber-300 font-bold font-display">&ldquo;{boss.reward}&rdquo;</span>!
         </p>
 
         <div className="flex items-center gap-2 mb-5 bg-black/40 px-4 py-1.5 rounded-full border border-white/10">

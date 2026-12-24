@@ -168,7 +168,7 @@ export default function SimulatePhase({
                 <span>→</span>
               </button>
               <span className="text-xs text-emerald-300 font-extrabold text-center leading-tight">
-                ✓ Play Unlocked — Play all 10 Grade 5 Worlds
+                ✓ Play Unlocked — Play all 10 Grade 6 Worlds
               </span>
             </div>
           </div>
